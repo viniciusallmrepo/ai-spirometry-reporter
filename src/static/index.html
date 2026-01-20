@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Spirometry Reporter - Laudos de Espirometria</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: #ddd;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .form-group input, .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .section-title {
+            font-size: 1.1em;
+            color: #667eea;
+            margin: 20px 0 15px;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        #result {
+            display: none;
+            margin-top: 30px;
+        }
+
+        #result.show {
+            display: block;
+        }
+
+        .report-output {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            font-size: 0.9em;
+            line-height: 1.6;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .analysis-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .summary-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .summary-item .value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .summary-item .label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .pattern-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .pattern-NORMAL { background: #28a745; color: white; }
+        .pattern-OBSTRUCTIVE { background: #dc3545; color: white; }
+        .pattern-RESTRICTIVE { background: #fd7e14; color: white; }
+        .pattern-MIXED { background: #6f42c1; color: white; }
+
+        .severity-MILD { background: #ffc107; color: #333; }
+        .severity-MODERATE { background: #fd7e14; color: white; }
+        .severity-MODERATELY_SEVERE { background: #dc3545; color: white; }
+        .severity-SEVERE { background: #c82333; color: white; }
+        .severity-VERY_SEVERE { background: #721c24; color: white; }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🫁 AI Spirometry Reporter</h1>
+            <p>Sistema de Laudos de Espirometria com Inteligência Artificial</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">Baseado nas diretrizes ATS/ERS 2022 e valores de referência GLI-2012</p>
+            <div style="margin-top: 15px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                <a href="/static/dashboard.html" style="color: white; text-decoration: none; padding: 8px 16px; background: rgba(255,255,255,0.2); border-radius: 20px; font-size: 0.9em;">Dashboard</a>
+                <a href="/static/review.html" style="color: white; text-decoration: none; padding: 8px 16px; background: rgba(255,255,255,0.2); border-radius: 20px; font-size: 0.9em;">Revisao</a>
+                <a href="/static/settings.html" style="color: white; text-decoration: none; padding: 8px 16px; background: rgba(255,255,255,0.2); border-radius: 20px; font-size: 0.9em;">Configuracoes</a>
+                <a href="/docs" style="color: white; text-decoration: none; padding: 8px 16px; background: rgba(255,255,255,0.2); border-radius: 20px; font-size: 0.9em;">API Docs</a>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" data-tab="manual">📝 Entrada Manual</button>
+                <button class="tab" data-tab="upload">📄 Upload PDF</button>
+            </div>
+
+            <!-- Manual Entry Tab -->
+            <div id="manual" class="tab-content active">
+                <h2>Dados do Paciente e Espirometria</h2>
+
+                <form id="spirometryForm">
+                    <div class="section-title">👤 Identificação do Paciente</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="name">Nome Completo</label>
+                            <input type="text" id="name" name="name" required placeholder="Nome do paciente">
+                        </div>
+                        <div class="form-group">
+                            <label for="age">Idade (anos)</label>
+                            <input type="number" id="age" name="age" required min="3" max="95" placeholder="Ex: 45">
+                        </div>
+                        <div class="form-group">
+                            <label for="sex">Sexo</label>
+                            <select id="sex" name="sex" required>
+                                <option value="">Selecione...</option>
+                                <option value="M">Masculino</option>
+                                <option value="F">Feminino</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="height">Altura (cm)</label>
+                            <input type="number" id="height" name="height" required min="50" max="250" step="0.1" placeholder="Ex: 175">
+                        </div>
+                        <div class="form-group">
+                            <label for="weight">Peso (kg)</label>
+                            <input type="number" id="weight" name="weight" min="10" max="300" step="0.1" placeholder="Ex: 70">
+                        </div>
+                        <div class="form-group">
+                            <label for="exam_date">Data do Exame</label>
+                            <input type="date" id="exam_date" name="exam_date">
+                        </div>
+                    </div>
+
+                    <div class="section-title">📊 Valores Pré-Broncodilatador</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="fvc">CVF (L) *</label>
+                            <input type="number" id="fvc" name="fvc" required min="0.1" max="10" step="0.01" placeholder="Ex: 4.20">
+                        </div>
+                        <div class="form-group">
+                            <label for="fev1">VEF1 (L) *</label>
+                            <input type="number" id="fev1" name="fev1" required min="0.1" max="8" step="0.01" placeholder="Ex: 3.50">
+                        </div>
+                        <div class="form-group">
+                            <label for="fev1_fvc">VEF1/CVF (%)</label>
+                            <input type="number" id="fev1_fvc" name="fev1_fvc" min="20" max="100" step="0.1" placeholder="Auto-calculado">
+                        </div>
+                        <div class="form-group">
+                            <label for="fef25_75">FEF25-75% (L/s)</label>
+                            <input type="number" id="fef25_75" name="fef25_75" min="0.1" max="15" step="0.01" placeholder="Ex: 3.80">
+                        </div>
+                    </div>
+
+                    <div class="section-title">💨 Pós-Broncodilatador (opcional)</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="fvc_post">CVF pós-BD (L)</label>
+                            <input type="number" id="fvc_post" name="fvc_post" min="0.1" max="10" step="0.01" placeholder="Ex: 4.40">
+                        </div>
+                        <div class="form-group">
+                            <label for="fev1_post">VEF1 pós-BD (L)</label>
+                            <input type="number" id="fev1_post" name="fev1_post" min="0.1" max="8" step="0.01" placeholder="Ex: 3.80">
+                        </div>
+                    </div>
+
+                    <div class="section-title">ℹ️ Informações Adicionais</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="equipment">Equipamento</label>
+                            <input type="text" id="equipment" name="equipment" placeholder="Ex: MicroLab MK8">
+                        </div>
+                        <div class="form-group">
+                            <label for="quality">Qualidade Técnica</label>
+                            <select id="quality" name="quality">
+                                <option value="A">A - Excelente</option>
+                                <option value="B">B - Boa</option>
+                                <option value="C">C - Aceitável</option>
+                                <option value="D">D - Marginal</option>
+                                <option value="E">E - Ruim</option>
+                                <option value="F">F - Inaceitável</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        🔬 Gerar Laudo
+                    </button>
+                </form>
+            </div>
+
+            <!-- Upload Tab -->
+            <div id="upload" class="tab-content">
+                <h2>Upload de PDF de Espirometria</h2>
+
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="pdfFile" accept=".pdf">
+                    <div class="upload-icon">📄</div>
+                    <p><strong>Clique para selecionar</strong> ou arraste um arquivo PDF</p>
+                    <p style="color: #888; font-size: 0.9em; margin-top: 10px;">
+                        Formatos suportados: MicroLab, Vitalograph, Jaeger, nSpire, EasyOne
+                    </p>
+                </div>
+
+                <div id="fileInfo" style="display: none; margin-top: 20px;">
+                    <div class="alert alert-success">
+                        <strong>Arquivo selecionado:</strong> <span id="fileName"></span>
+                    </div>
+                    <button class="btn btn-primary" id="uploadBtn">
+                        📤 Processar PDF e Gerar Laudo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analisando espirometria e gerando laudo...</p>
+                <p style="color: #888; font-size: 0.9em;">Isso pode levar alguns segundos</p>
+            </div>
+
+            <!-- Results -->
+            <div id="result">
+                <h2>📋 Resultado da Análise</h2>
+
+                <div id="analysisSummary" class="analysis-summary"></div>
+
+                <div id="alertArea"></div>
+
+                <div class="report-output" id="reportText"></div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="copyReport()">
+                        📋 Copiar Laudo
+                    </button>
+                    <button class="btn btn-secondary" onclick="printReport()">
+                        🖨️ Imprimir
+                    </button>
+                    <button class="btn btn-secondary" onclick="newAnalysis()">
+                        🔄 Nova Análise
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>AI Spirometry Reporter v0.1.0 | Diretrizes ATS/ERS 2022 | Valores GLI-2012</p>
+            <p style="font-size: 0.85em; margin-top: 5px;">
+                ⚠️ Este sistema é uma ferramenta de apoio. O laudo final deve ser validado por médico pneumologista.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        const API_BASE = '';
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Auto-calculate FEV1/FVC ratio
+        document.getElementById('fvc').addEventListener('input', calculateRatio);
+        document.getElementById('fev1').addEventListener('input', calculateRatio);
+
+        function calculateRatio() {
+            const fvc = parseFloat(document.getElementById('fvc').value);
+            const fev1 = parseFloat(document.getElementById('fev1').value);
+            if (fvc > 0 && fev1 > 0) {
+                document.getElementById('fev1_fvc').value = ((fev1 / fvc) * 100).toFixed(1);
+            }
+        }
+
+        // Set default date to today
+        document.getElementById('exam_date').valueAsDate = new Date();
+
+        // Form submission
+        document.getElementById('spirometryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                patient: {
+                    name: document.getElementById('name').value,
+                    age: parseInt(document.getElementById('age').value),
+                    sex: document.getElementById('sex').value,
+                    height_cm: parseFloat(document.getElementById('height').value),
+                    weight_kg: parseFloat(document.getElementById('weight').value) || null
+                },
+                values: {
+                    fvc: parseFloat(document.getElementById('fvc').value),
+                    fev1: parseFloat(document.getElementById('fev1').value),
+                    fev1_fvc_ratio: parseFloat(document.getElementById('fev1_fvc').value) || null,
+                    fef25_75: parseFloat(document.getElementById('fef25_75').value) || null,
+                    fev1_post_bd: parseFloat(document.getElementById('fev1_post').value) || null,
+                    fvc_post_bd: parseFloat(document.getElementById('fvc_post').value) || null
+                },
+                exam_date: document.getElementById('exam_date').value || null,
+                equipment: document.getElementById('equipment').value || null
+            };
+
+            await generateReport(formData);
+        });
+
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const pdfFile = document.getElementById('pdfFile');
+
+        uploadArea.addEventListener('click', () => pdfFile.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                pdfFile.files = e.dataTransfer.files;
+                showFileInfo(e.dataTransfer.files[0]);
+            }
+        });
+
+        pdfFile.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                showFileInfo(e.target.files[0]);
+            }
+        });
+
+        function showFileInfo(file) {
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileInfo').style.display = 'block';
+        }
+
+        document.getElementById('uploadBtn').addEventListener('click', async () => {
+            const file = pdfFile.files[0];
+            if (!file) return;
+
+            showLoading();
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch(`${API_BASE}/spirometry/upload-pdf`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    let errorMsg;
+                    try {
+                        const errorData = await response.json();
+                        errorMsg = errorData.detail || JSON.stringify(errorData);
+                    } catch {
+                        errorMsg = await response.text();
+                    }
+                    throw new Error(errorMsg);
+                }
+
+                const result = await response.json();
+                showResult(result);
+            } catch (error) {
+                let userMessage = 'Erro ao processar PDF: ';
+                if (error.message.includes('age') || error.message.includes('sex') || error.message.includes('height')) {
+                    userMessage += 'Não foi possível extrair dados do paciente (idade, sexo, altura). Verifique se o PDF contém essas informações em formato legível.';
+                } else if (error.message.includes('FVC') || error.message.includes('FEV1')) {
+                    userMessage += 'Não foi possível extrair valores de espirometria (FVC, FEV1). Verifique se o PDF contém dados de espirometria.';
+                } else if (error.message.includes('empty')) {
+                    userMessage += 'O arquivo PDF está vazio.';
+                } else {
+                    userMessage += error.message;
+                }
+                showError(userMessage);
+            }
+        });
+
+        async function generateReport(data) {
+            showLoading();
+
+            try {
+                // Get analysis
+                const analysisResponse = await fetch(`${API_BASE}/spirometry/analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!analysisResponse.ok) {
+                    throw new Error(await analysisResponse.text());
+                }
+
+                const analysis = await analysisResponse.json();
+
+                // Get report text
+                const reportResponse = await fetch(`${API_BASE}/spirometry/report/text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!reportResponse.ok) {
+                    throw new Error(await reportResponse.text());
+                }
+
+                const reportText = await reportResponse.text();
+
+                showResult({ analysis, report_text: reportText });
+            } catch (error) {
+                showError('Erro ao gerar laudo: ' + error.message);
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+
+        function showResult(data) {
+            hideLoading();
+
+            const analysis = data.analysis;
+            const reportText = data.report_text;
+
+            // Build summary
+            let summaryHtml = '';
+
+            if (analysis) {
+                const patternColors = {
+                    'NORMAL': '#28a745',
+                    'OBSTRUCTIVE': '#dc3545',
+                    'RESTRICTIVE': '#fd7e14',
+                    'MIXED': '#6f42c1'
+                };
+
+                const patternNames = {
+                    'NORMAL': 'Normal',
+                    'OBSTRUCTIVE': 'Obstrutivo',
+                    'RESTRICTIVE': 'Restritivo',
+                    'MIXED': 'Misto'
+                };
+
+                const severityNames = {
+                    'MILD': 'Leve',
+                    'MODERATE': 'Moderado',
+                    'MODERATELY_SEVERE': 'Mod. Grave',
+                    'SEVERE': 'Grave',
+                    'VERY_SEVERE': 'Muito Grave'
+                };
+
+                summaryHtml += `
+                    <div class="summary-item" style="background: ${patternColors[analysis.pattern] || '#667eea'}">
+                        <div class="value">${patternNames[analysis.pattern] || analysis.pattern}</div>
+                        <div class="label">Padrão</div>
+                    </div>
+                `;
+
+                if (analysis.severity) {
+                    summaryHtml += `
+                        <div class="summary-item">
+                            <div class="value">${severityNames[analysis.severity] || analysis.severity}</div>
+                            <div class="label">Gravidade</div>
+                        </div>
+                    `;
+                }
+
+                if (analysis.percentages) {
+                    summaryHtml += `
+                        <div class="summary-item">
+                            <div class="value">${analysis.percentages.fvc_pct}%</div>
+                            <div class="label">CVF % Pred</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="value">${analysis.percentages.fev1_pct}%</div>
+                            <div class="label">VEF1 % Pred</div>
+                        </div>
+                    `;
+                }
+
+                if (analysis.bd_response) {
+                    const bdColor = analysis.bd_response.classification === 'POSITIVE' ? '#28a745' : '#6c757d';
+                    const bdText = analysis.bd_response.classification === 'POSITIVE' ? 'Positiva' : 'Negativa';
+                    summaryHtml += `
+                        <div class="summary-item" style="background: ${bdColor}">
+                            <div class="value">${bdText}</div>
+                            <div class="label">Resp. BD</div>
+                        </div>
+                    `;
+                }
+            }
+
+            document.getElementById('analysisSummary').innerHTML = summaryHtml;
+            document.getElementById('reportText').textContent = reportText;
+            document.getElementById('result').classList.add('show');
+
+            // Scroll to result
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showError(message) {
+            hideLoading();
+            document.getElementById('alertArea').innerHTML = `
+                <div class="alert alert-error">${message}</div>
+            `;
+            document.getElementById('result').classList.add('show');
+        }
+
+        function copyReport() {
+            const text = document.getElementById('reportText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Laudo copiado para a área de transferência!');
+            });
+        }
+
+        function printReport() {
+            const printContent = document.getElementById('reportText').textContent;
+            const printWindow = window.open('', '', 'width=800,height=600');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Laudo de Espirometria</title>
+                    <style>
+                        body { font-family: 'Courier New', monospace; padding: 20px; white-space: pre-wrap; }
+                    </style>
+                </head>
+                <body>${printContent}</body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function newAnalysis() {
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('alertArea').innerHTML = '';
+            document.getElementById('spirometryForm').reset();
+            document.getElementById('exam_date').valueAsDate = new Date();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

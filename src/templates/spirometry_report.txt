@@ -1,0 +1,69 @@
+LAUDO DE ESPIROMETRIA
+
+================================================================================
+IDENTIFICAÇÃO DO PACIENTE
+================================================================================
+Nome: {{ patient.name }}
+Idade: {{ patient.age }} anos | Sexo: {{ patient.sex }} | Altura: {{ patient.height_cm }} cm | Peso: {{ patient.weight_kg }} kg
+{% if exam_date %}Data do exame: {{ exam_date }}{% endif %}
+{% if equipment %}Equipamento: {{ equipment }}{% endif %}
+
+================================================================================
+PARÂMETROS ESPIROMÉTRICOS
+================================================================================
+
+                    Obtido    Predito    % Pred    Z-score
+CVF (L)             {{ "%-6.2f"|format(values.fvc) }}    {{ "%-6.2f"|format(ref_values.fvc_pred) }}     {{ "%-5.1f"|format(percentages.fvc_pct) }}     {{ "%-6.2f"|format(z_scores.fvc_z) }}
+VEF1 (L)            {{ "%-6.2f"|format(values.fev1) }}    {{ "%-6.2f"|format(ref_values.fev1_pred) }}     {{ "%-5.1f"|format(percentages.fev1_pct) }}     {{ "%-6.2f"|format(z_scores.fev1_z) }}
+VEF1/CVF (%)        {{ "%-6.1f"|format(fev1_fvc_ratio) }}    {{ "%-6.1f"|format(ref_values.fev1_fvc_pred) }}     {{ "%-5.1f"|format(percentages.fev1_fvc_pct) }}     {{ "%-6.2f"|format(z_scores.fev1_fvc_z) }}
+{% if values.fef25_75 %}FEF25-75% (L/s)     {{ "%-6.2f"|format(values.fef25_75) }}    {{ "%-6.2f"|format(ref_values.fef25_75_pred) }}     {{ "%-5.1f"|format(percentages.fef25_75_pct) }}     {{ "%-6.2f"|format(z_scores.fef25_75_z) }}{% endif %}
+
+{% if bd_response %}
+Pós-Broncodilatador:
+VEF1 (L)            {{ "%-6.2f"|format(values.fev1_post_bd) }}
+{% if bd_response.fvc_post_bd %}CVF (L)             {{ "%-6.2f"|format(values.fvc_post_bd) }}{% endif %}
+{% endif %}
+
+================================================================================
+QUALIDADE TÉCNICA: Grau {{ quality_grade }}
+================================================================================
+{{ quality_notes }}
+
+================================================================================
+INTERPRETAÇÃO
+================================================================================
+
+Padrão Ventilatório:
+{{ pattern_interpretation }}
+
+{% if severity %}
+Gravidade:
+{{ severity_interpretation }}
+{% endif %}
+
+{% if bd_response %}
+Resposta ao Broncodilatador:
+{{ bd_interpretation }}
+{% endif %}
+
+================================================================================
+CONCLUSÃO
+================================================================================
+{{ conclusion }}
+
+================================================================================
+OBSERVAÇÕES
+================================================================================
+{{ observations }}
+
+================================================================================
+DISCLAIMER
+================================================================================
+Este laudo foi gerado por sistema de inteligência artificial e requer
+validação por médico pneumologista responsável.
+
+Diretrizes utilizadas: ATS/ERS 2022, SBPT
+Valores de referência: GLI-2012 (Global Lung Function Initiative)
+
+Data de geração: {{ generated_at }}
+Versão do sistema: {{ version }}

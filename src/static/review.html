@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revisão de Laudos - AI Spirometry Reporter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            opacity: 0.9;
+        }
+
+        .review-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .review-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Patient Data Panel */
+        .data-panel {
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .data-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .data-section h3 {
+            color: #2c3e50;
+            font-size: 1em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+
+        .data-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .data-item .label {
+            font-size: 0.8em;
+            color: #666;
+            margin-bottom: 3px;
+        }
+
+        .data-item .value {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .data-item .unit {
+            font-size: 0.8em;
+            color: #888;
+        }
+
+        .data-item.highlight {
+            background: #e8f4fd;
+            border: 2px solid #3498db;
+        }
+
+        .data-item.warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+        }
+
+        .data-item.alert {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+        }
+
+        /* Spirometry Table */
+        .spiro-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .spiro-table th,
+        .spiro-table td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .spiro-table th {
+            background: #2c3e50;
+            color: white;
+            font-weight: 500;
+        }
+
+        .spiro-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .spiro-table .below-lln {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .spiro-table .normal {
+            color: #28a745;
+        }
+
+        /* Classification Badges */
+        .classification {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .badge-normal { background: #28a745; color: white; }
+        .badge-obstructive { background: #dc3545; color: white; }
+        .badge-restrictive { background: #fd7e14; color: white; }
+        .badge-mixed { background: #6f42c1; color: white; }
+
+        .badge-mild { background: #ffc107; color: #333; }
+        .badge-moderate { background: #fd7e14; color: white; }
+        .badge-moderately-severe { background: #dc3545; color: white; }
+        .badge-severe { background: #c82333; color: white; }
+        .badge-very-severe { background: #721c24; color: white; }
+
+        .badge-positive { background: #28a745; color: white; }
+        .badge-negative { background: #6c757d; color: white; }
+
+        /* Report Editor Panel */
+        .editor-panel {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 200px);
+        }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .toolbar-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .toolbar-btn.primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .toolbar-btn.success {
+            background: #28a745;
+            color: white;
+        }
+
+        .toolbar-btn.warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .toolbar-btn.danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .toolbar-btn.secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .report-textarea {
+            flex: 1;
+            width: 100%;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            resize: none;
+            transition: border-color 0.2s;
+        }
+
+        .report-textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .report-textarea.modified {
+            border-color: #ffc107;
+            background: #fffef5;
+        }
+
+        /* Review Form */
+        .review-form {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        /* Status Indicators */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-dot.pending { background: #ffc107; }
+        .status-dot.approved { background: #28a745; }
+        .status-dot.modified { background: #fd7e14; }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .quick-action-btn {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .quick-action-btn:hover {
+            border-color: #3498db;
+            background: #f8f9fa;
+        }
+
+        .quick-action-btn .title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+        }
+
+        .quick-action-btn .desc {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        /* History Panel */
+        .history-item {
+            padding: 10px;
+            border-left: 3px solid #3498db;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .history-item .time {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .history-item .action {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .history-item .user {
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-info {
+            background: #e7f3ff;
+            color: #0c5460;
+            border: 1px solid #b8daff;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+
+        /* Keyboard Shortcuts Help */
+        .shortcuts-help {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(44, 62, 80, 0.9);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            max-width: 250px;
+        }
+
+        .shortcuts-help h4 {
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            padding-bottom: 5px;
+        }
+
+        .shortcut {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .shortcut kbd {
+            background: rgba(255,255,255,0.2);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 Revisão de Laudos de Espirometria</h1>
+            <p>Interface para revisão médica de laudos gerados por IA</p>
+        </header>
+
+        <div class="status-bar">
+            <div class="status-indicator">
+                <span class="status-dot pending"></span>
+                <span id="reviewStatus">Pendente de revisão</span>
+            </div>
+            <div>
+                <span id="lastSaved">Última atualização: --</span>
+            </div>
+        </div>
+
+        <div class="review-layout">
+            <!-- Left Panel: Patient Data -->
+            <div class="card data-panel">
+                <h2>📊 Dados do Exame</h2>
+
+                <div class="data-section">
+                    <h3>👤 Identificação do Paciente</h3>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <div class="label">Nome</div>
+                            <div class="value" id="patientName">Maria Santos</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="label">Idade</div>
+                            <div class="value" id="patientAge">52 <span class="unit">anos</span></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="label">Sexo</div>
+                            <div class="value" id="patientSex">Feminino</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="label">Altura</div>
+                            <div class="value" id="patientHeight">162 <span class="unit">cm</span></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="label">Peso</div>
+                            <div class="value" id="patientWeight">68 <span class="unit">kg</span></div>
+                        </div>
+                        <div class="data-item">
+                            <div class="label">Data do Exame</div>
+                            <div class="value" id="examDate">15/01/2026</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-section">
+                    <h3>📈 Parâmetros Espirométricos</h3>
+                    <table class="spiro-table">
+                        <thead>
+                            <tr>
+                                <th>Parâmetro</th>
+                                <th>Obtido</th>
+                                <th>Predito</th>
+                                <th>% Pred</th>
+                                <th>LLN</th>
+                                <th>Z-score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="spiroTable">
+                            <tr>
+                                <td>CVF (L)</td>
+                                <td>3.00</td>
+                                <td>3.42</td>
+                                <td class="below-lln">87.7%</td>
+                                <td>2.68</td>
+                                <td>-1.23</td>
+                            </tr>
+                            <tr>
+                                <td>VEF1 (L)</td>
+                                <td>1.90</td>
+                                <td>2.78</td>
+                                <td class="below-lln">68.3%</td>
+                                <td>2.12</td>
+                                <td class="below-lln">-2.15</td>
+                            </tr>
+                            <tr>
+                                <td>VEF1/CVF (%)</td>
+                                <td>63.3</td>
+                                <td>81.3</td>
+                                <td class="below-lln">77.9%</td>
+                                <td>72.5</td>
+                                <td class="below-lln">-1.82</td>
+                            </tr>
+                            <tr>
+                                <td>FEF25-75% (L/s)</td>
+                                <td>1.25</td>
+                                <td>2.85</td>
+                                <td class="below-lln">43.9%</td>
+                                <td>1.45</td>
+                                <td class="below-lln">-3.45</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="data-section">
+                    <h3>💨 Pós-Broncodilatador</h3>
+                    <div class="data-grid">
+                        <div class="data-item highlight">
+                            <div class="label">VEF1 pós-BD</div>
+                            <div class="value" id="fev1PostBd">2.15 <span class="unit">L</span></div>
+                        </div>
+                        <div class="data-item highlight">
+                            <div class="label">Variação Absoluta</div>
+                            <div class="value" id="bdAbsChange">+250 <span class="unit">mL</span></div>
+                        </div>
+                        <div class="data-item highlight">
+                            <div class="label">Variação Relativa</div>
+                            <div class="value" id="bdRelChange">+13.2 <span class="unit">%</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-section">
+                    <h3>🏷️ Classificação da IA</h3>
+                    <div class="classification">
+                        <span class="badge badge-obstructive" id="patternBadge">Obstrutivo</span>
+                        <span class="badge badge-moderate" id="severityBadge">Moderado</span>
+                        <span class="badge badge-positive" id="bdBadge">BD Positivo</span>
+                    </div>
+                </div>
+
+                <div class="data-section">
+                    <h3>📝 Qualidade Técnica</h3>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <div class="label">Grau</div>
+                            <div class="value" id="qualityGrade">A</div>
+                        </div>
+                        <div class="data-item" style="grid-column: span 2;">
+                            <div class="label">Notas</div>
+                            <div class="value" id="qualityNotes" style="font-size: 0.9em;">Exame com critérios ATS/ERS</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Report Editor -->
+            <div class="card editor-panel">
+                <h2>✏️ Laudo para Revisão</h2>
+
+                <div class="editor-toolbar">
+                    <button class="toolbar-btn success" onclick="approveReport()">
+                        ✅ Aprovar
+                    </button>
+                    <button class="toolbar-btn warning" onclick="saveChanges()">
+                        💾 Salvar Alterações
+                    </button>
+                    <button class="toolbar-btn secondary" onclick="resetReport()">
+                        🔄 Restaurar Original
+                    </button>
+                    <button class="toolbar-btn danger" onclick="rejectReport()">
+                        ❌ Rejeitar
+                    </button>
+                </div>
+
+                <textarea id="reportText" class="report-textarea" oninput="markModified()">LAUDO DE ESPIROMETRIA
+
+================================================================================
+IDENTIFICAÇÃO DO PACIENTE
+================================================================================
+Nome: Maria Santos
+Idade: 52 anos | Sexo: Feminino | Altura: 162 cm | Peso: 68 kg
+Data do exame: 15/01/2026
+Equipamento: MicroLab MK8
+
+================================================================================
+PARÂMETROS ESPIROMÉTRICOS
+================================================================================
+
+                    Obtido    Predito    % Pred    Z-score
+CVF (L)             3.00      3.42       87.7      -1.23
+VEF1 (L)            1.90      2.78       68.3      -2.15
+VEF1/CVF (%)        63.3      81.3       77.9      -1.82
+FEF25-75% (L/s)     1.25      2.85       43.9      -3.45
+
+Pós-Broncodilatador:
+VEF1 (L)            2.15
+
+================================================================================
+QUALIDADE TÉCNICA: Grau A
+================================================================================
+Exame realizado conforme critérios de aceitabilidade e reprodutibilidade da ATS/ERS.
+
+================================================================================
+INTERPRETAÇÃO
+================================================================================
+
+Padrão Ventilatório:
+Distúrbio ventilatório obstrutivo caracterizado por redução da relação VEF1/CVF abaixo do limite inferior da normalidade (LIN), indicando limitação ao fluxo aéreo expiratório.
+
+Gravidade:
+Distúrbio ventilatório de grau moderado (VEF1 60-69% do predito).
+
+Resposta ao Broncodilatador:
+Resposta ao broncodilatador POSITIVA. Aumento de 250 mL (13.2%) no VEF1 após broncodilatador, indicando reversibilidade da obstrução.
+
+================================================================================
+CONCLUSÃO
+================================================================================
+Distúrbio ventilatório obstrutivo. Grau: moderado. Resposta significativa ao broncodilatador.
+
+================================================================================
+OBSERVAÇÕES
+================================================================================
+Sugere-se correlação clínica para diagnóstico diferencial entre asma, DPOC, bronquiectasias ou outras causas de obstrução ao fluxo aéreo. A reversibilidade significativa ao broncodilatador favorece componente asmático, porém não exclui DPOC.
+
+================================================================================
+DISCLAIMER
+================================================================================
+Este laudo foi gerado por sistema de inteligência artificial e requer
+validação por médico pneumologista responsável.
+
+Diretrizes utilizadas: ATS/ERS 2022, SBPT
+Valores de referência: GLI-2012 (Global Lung Function Initiative)
+
+Data de geração: 15/01/2026 10:30 UTC
+Versão do sistema: 0.1.0</textarea>
+
+                <div class="review-form">
+                    <div class="form-group">
+                        <label for="reviewerName">Médico Revisor</label>
+                        <input type="text" id="reviewerName" placeholder="Dr(a). Nome Completo">
+                    </div>
+                    <div class="form-group">
+                        <label for="reviewerCRM">CRM</label>
+                        <input type="text" id="reviewerCRM" placeholder="CRM/UF 00000">
+                    </div>
+                    <div class="form-group">
+                        <label for="reviewNotes">Observações da Revisão (opcional)</label>
+                        <textarea id="reviewNotes" rows="2" placeholder="Notas sobre alterações realizadas..."></textarea>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <button class="quick-action-btn" onclick="insertText('Correlacionar com história clínica e exames complementares.')">
+                        <div class="title">📌 Correlação Clínica</div>
+                        <div class="desc">Adicionar recomendação de correlação</div>
+                    </button>
+                    <button class="quick-action-btn" onclick="insertText('Recomenda-se repetir exame em 3 meses.')">
+                        <div class="title">🔄 Repetir Exame</div>
+                        <div class="desc">Sugerir repetição do exame</div>
+                    </button>
+                    <button class="quick-action-btn" onclick="insertText('Encaminhar para avaliação com especialista.')">
+                        <div class="title">👨‍⚕️ Encaminhamento</div>
+                        <div class="desc">Adicionar encaminhamento</div>
+                    </button>
+                    <button class="quick-action-btn" onclick="insertText('Considerar realização de pletismografia.')">
+                        <div class="title">📊 Pletismografia</div>
+                        <div class="desc">Sugerir exame complementar</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>AI Spirometry Reporter v0.1.0 | Interface de Revisão Médica</p>
+            <p>⚠️ Todo laudo deve ser revisado e assinado por médico pneumologista responsável.</p>
+        </footer>
+    </div>
+
+    <div class="shortcuts-help">
+        <h4>⌨️ Atalhos</h4>
+        <div class="shortcut"><span>Aprovar</span> <kbd>Ctrl+Enter</kbd></div>
+        <div class="shortcut"><span>Salvar</span> <kbd>Ctrl+S</kbd></div>
+        <div class="shortcut"><span>Restaurar</span> <kbd>Ctrl+Z</kbd></div>
+    </div>
+
+    <script>
+        let originalReport = '';
+        let isModified = false;
+
+        // Store original report on load
+        document.addEventListener('DOMContentLoaded', () => {
+            originalReport = document.getElementById('reportText').value;
+
+            // Load report from URL parameter if present
+            const urlParams = new URLSearchParams(window.location.search);
+            const reportId = urlParams.get('id');
+            if (reportId) {
+                loadReport(reportId);
+            }
+        });
+
+        // Mark report as modified
+        function markModified() {
+            const textarea = document.getElementById('reportText');
+            if (textarea.value !== originalReport) {
+                textarea.classList.add('modified');
+                isModified = true;
+                document.getElementById('reviewStatus').textContent = 'Modificado - não salvo';
+                document.querySelector('.status-dot').className = 'status-dot modified';
+            } else {
+                textarea.classList.remove('modified');
+                isModified = false;
+                document.getElementById('reviewStatus').textContent = 'Pendente de revisão';
+                document.querySelector('.status-dot').className = 'status-dot pending';
+            }
+        }
+
+        // Approve report
+        async function approveReport() {
+            const reviewer = document.getElementById('reviewerName').value;
+            const crm = document.getElementById('reviewerCRM').value;
+
+            if (!reviewer || !crm) {
+                alert('Por favor, preencha o nome do médico revisor e CRM.');
+                return;
+            }
+
+            const modified = isModified;
+            const reportText = document.getElementById('reportText').value;
+
+            // In production, this would call the API
+            console.log('Approving report:', { reviewer, crm, modified, reportText });
+
+            alert('✅ Laudo aprovado com sucesso!' + (modified ? '\n(Com alterações)' : ''));
+
+            document.getElementById('reviewStatus').textContent = 'Aprovado';
+            document.querySelector('.status-dot').className = 'status-dot approved';
+            document.getElementById('lastSaved').textContent = 'Aprovado em: ' + new Date().toLocaleString('pt-BR');
+        }
+
+        // Save changes
+        function saveChanges() {
+            const reportText = document.getElementById('reportText').value;
+
+            // In production, this would call the API
+            console.log('Saving changes:', reportText);
+
+            document.getElementById('lastSaved').textContent = 'Salvo em: ' + new Date().toLocaleString('pt-BR');
+            alert('💾 Alterações salvas!');
+        }
+
+        // Reset to original
+        function resetReport() {
+            if (confirm('Restaurar laudo original? Todas as alterações serão perdidas.')) {
+                document.getElementById('reportText').value = originalReport;
+                markModified();
+            }
+        }
+
+        // Reject report
+        function rejectReport() {
+            const notes = document.getElementById('reviewNotes').value;
+            if (!notes) {
+                alert('Por favor, informe o motivo da rejeição nas observações.');
+                return;
+            }
+
+            if (confirm('Rejeitar este laudo? Uma nova análise será necessária.')) {
+                // In production, this would call the API
+                console.log('Rejecting report:', { notes });
+                alert('❌ Laudo rejeitado. Será necessária nova análise.');
+            }
+        }
+
+        // Insert text at cursor
+        function insertText(text) {
+            const textarea = document.getElementById('reportText');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const before = textarea.value.substring(0, start);
+            const after = textarea.value.substring(end);
+
+            textarea.value = before + '\n' + text + after;
+            textarea.selectionStart = textarea.selectionEnd = start + text.length + 1;
+            textarea.focus();
+            markModified();
+        }
+
+        // Load report from API (mock for now)
+        async function loadReport(id) {
+            // In production, fetch from API
+            console.log('Loading report:', id);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    approveReport();
+                } else if (e.key === 's') {
+                    e.preventDefault();
+                    saveChanges();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

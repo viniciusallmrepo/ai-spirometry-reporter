@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AI Spirometry Reporter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar h1 {
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .navbar-links a {
+            color: white;
+            text-decoration: none;
+            opacity: 0.9;
+            transition: opacity 0.2s;
+        }
+
+        .navbar-links a:hover {
+            opacity: 1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+        }
+
+        .stat-card.purple::before { background: #667eea; }
+        .stat-card.green::before { background: #28a745; }
+        .stat-card.orange::before { background: #fd7e14; }
+        .stat-card.blue::before { background: #17a2b8; }
+
+        .stat-card .icon {
+            font-size: 2.5em;
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            opacity: 0.2;
+        }
+
+        .stat-card .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .stat-card .trend {
+            font-size: 0.85em;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-card .trend.up { color: #28a745; }
+        .stat-card .trend.down { color: #dc3545; }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .chart-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Simple CSS bar charts */
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bar-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .bar-label {
+            width: 120px;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .bar-container {
+            flex: 1;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 15px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .bar-fill.normal { background: linear-gradient(90deg, #28a745, #20c997); }
+        .bar-fill.obstructive { background: linear-gradient(90deg, #dc3545, #fd7e14); }
+        .bar-fill.restrictive { background: linear-gradient(90deg, #fd7e14, #ffc107); }
+        .bar-fill.mixed { background: linear-gradient(90deg, #6f42c1, #e83e8c); }
+
+        .bar-fill.mild { background: linear-gradient(90deg, #ffc107, #ffda6a); }
+        .bar-fill.moderate { background: linear-gradient(90deg, #fd7e14, #ff9f43); }
+        .bar-fill.moderately-severe { background: linear-gradient(90deg, #dc3545, #ff6b6b); }
+        .bar-fill.severe { background: linear-gradient(90deg, #c82333, #dc3545); }
+        .bar-fill.very-severe { background: linear-gradient(90deg, #721c24, #c82333); }
+
+        .bar-fill.grade-a { background: linear-gradient(90deg, #28a745, #20c997); }
+        .bar-fill.grade-b { background: linear-gradient(90deg, #17a2b8, #20c9b7); }
+        .bar-fill.grade-c { background: linear-gradient(90deg, #ffc107, #ffda6a); }
+        .bar-fill.grade-d { background: linear-gradient(90deg, #fd7e14, #ff9f43); }
+        .bar-fill.grade-e { background: linear-gradient(90deg, #dc3545, #ff6b6b); }
+        .bar-fill.grade-f { background: linear-gradient(90deg, #721c24, #c82333); }
+
+        .bar-value {
+            width: 60px;
+            text-align: right;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        /* Donut chart simulation */
+        .donut-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .donut {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: conic-gradient(
+                #28a745 0deg 90deg,
+                #dc3545 90deg 180deg,
+                #fd7e14 180deg 230deg,
+                #6f42c1 230deg 360deg
+            );
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut::before {
+            content: '';
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .donut-center {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .donut-center .big-number {
+            font-size: 2em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .donut-center .small-label {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .donut-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .legend-color.normal { background: #28a745; }
+        .legend-color.obstructive { background: #dc3545; }
+        .legend-color.restrictive { background: #fd7e14; }
+        .legend-color.mixed { background: #6f42c1; }
+
+        .legend-text {
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .legend-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        /* Agreement gauge */
+        .gauge-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .gauge {
+            width: 200px;
+            height: 100px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gauge-bg {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 180deg,
+                #dc3545 0deg 36deg,
+                #fd7e14 36deg 72deg,
+                #ffc107 72deg 108deg,
+                #20c997 108deg 144deg,
+                #28a745 144deg 180deg,
+                transparent 180deg 360deg
+            );
+            position: absolute;
+            top: 0;
+        }
+
+        .gauge-cover {
+            width: 140px;
+            height: 140px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 30px;
+            left: 30px;
+        }
+
+        .gauge-needle {
+            width: 4px;
+            height: 80px;
+            background: #2c3e50;
+            position: absolute;
+            bottom: 0;
+            left: 98px;
+            transform-origin: bottom center;
+            transform: rotate(45deg);
+            border-radius: 2px;
+        }
+
+        .gauge-center {
+            width: 20px;
+            height: 20px;
+            background: #2c3e50;
+            border-radius: 50%;
+            position: absolute;
+            bottom: -10px;
+            left: 90px;
+        }
+
+        .gauge-value {
+            text-align: center;
+        }
+
+        .gauge-value .big {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #28a745;
+        }
+
+        .gauge-value .label {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* Recent activity */
+        .activity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .activity-item:hover {
+            background: #e9ecef;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+        }
+
+        .activity-icon.analysis { background: #e7f3ff; }
+        .activity-icon.review { background: #d4edda; }
+        .activity-icon.alert { background: #fff3cd; }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-content .title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+        }
+
+        .activity-content .desc {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .activity-time {
+            font-size: 0.8em;
+            color: #999;
+        }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:hover {
+            background: #5a6fd6;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .donut-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>📊 Dashboard de Métricas</h1>
+        <div class="navbar-links">
+            <a href="/">🫁 Análise</a>
+            <a href="/static/review.html">📋 Revisão</a>
+            <a href="/docs">📖 API Docs</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Summary Stats -->
+        <div class="stats-grid">
+            <div class="stat-card purple">
+                <div class="icon">📊</div>
+                <div class="label">Total de Análises</div>
+                <div class="value" id="totalAnalyses">1,247</div>
+                <div class="trend up">↑ 12% esta semana</div>
+            </div>
+            <div class="stat-card green">
+                <div class="icon">✅</div>
+                <div class="label">Laudos Revisados</div>
+                <div class="value" id="reviewedReports">1,089</div>
+                <div class="trend up">↑ 87% taxa de revisão</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="icon">🎯</div>
+                <div class="label">Taxa de Concordância</div>
+                <div class="value" id="agreementRate">94.2%</div>
+                <div class="trend up">↑ 2.1% vs mês anterior</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="icon">⭐</div>
+                <div class="label">Qualidade Média</div>
+                <div class="value" id="avgQuality">A-</div>
+                <div class="trend">Score: 4.3/5</div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+            <!-- Pattern Distribution -->
+            <div class="chart-card">
+                <h3>🫁 Distribuição de Padrões</h3>
+                <div class="donut-container">
+                    <div class="donut">
+                        <div class="donut-center">
+                            <div class="big-number">1,247</div>
+                            <div class="small-label">análises</div>
+                        </div>
+                    </div>
+                    <div class="donut-legend">
+                        <div class="legend-item">
+                            <div class="legend-color normal"></div>
+                            <span class="legend-text">Normal</span>
+                            <span class="legend-value">25%</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color obstructive"></div>
+                            <span class="legend-text">Obstrutivo</span>
+                            <span class="legend-value">45%</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color restrictive"></div>
+                            <span class="legend-text">Restritivo</span>
+                            <span class="legend-value">15%</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color mixed"></div>
+                            <span class="legend-text">Misto</span>
+                            <span class="legend-value">15%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Severity Distribution -->
+            <div class="chart-card">
+                <h3>📈 Distribuição de Gravidade</h3>
+                <div class="bar-chart">
+                    <div class="bar-item">
+                        <div class="bar-label">Leve</div>
+                        <div class="bar-container">
+                            <div class="bar-fill mild" style="width: 35%">35%</div>
+                        </div>
+                        <div class="bar-value">262</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Moderado</div>
+                        <div class="bar-container">
+                            <div class="bar-fill moderate" style="width: 28%">28%</div>
+                        </div>
+                        <div class="bar-value">210</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Mod. Grave</div>
+                        <div class="bar-container">
+                            <div class="bar-fill moderately-severe" style="width: 20%">20%</div>
+                        </div>
+                        <div class="bar-value">150</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Grave</div>
+                        <div class="bar-container">
+                            <div class="bar-fill severe" style="width: 12%">12%</div>
+                        </div>
+                        <div class="bar-value">90</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Muito Grave</div>
+                        <div class="bar-container">
+                            <div class="bar-fill very-severe" style="width: 5%">5%</div>
+                        </div>
+                        <div class="bar-value">38</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- More Charts -->
+        <div class="charts-grid">
+            <!-- Quality Distribution -->
+            <div class="chart-card">
+                <h3>⭐ Qualidade Técnica</h3>
+                <div class="bar-chart">
+                    <div class="bar-item">
+                        <div class="bar-label">Grau A</div>
+                        <div class="bar-container">
+                            <div class="bar-fill grade-a" style="width: 45%">45%</div>
+                        </div>
+                        <div class="bar-value">561</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Grau B</div>
+                        <div class="bar-container">
+                            <div class="bar-fill grade-b" style="width: 30%">30%</div>
+                        </div>
+                        <div class="bar-value">374</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Grau C</div>
+                        <div class="bar-container">
+                            <div class="bar-fill grade-c" style="width: 15%">15%</div>
+                        </div>
+                        <div class="bar-value">187</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Grau D</div>
+                        <div class="bar-container">
+                            <div class="bar-fill grade-d" style="width: 7%">7%</div>
+                        </div>
+                        <div class="bar-value">87</div>
+                    </div>
+                    <div class="bar-item">
+                        <div class="bar-label">Grau E/F</div>
+                        <div class="bar-container">
+                            <div class="bar-fill grade-e" style="width: 3%">3%</div>
+                        </div>
+                        <div class="bar-value">38</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agreement Gauge -->
+            <div class="chart-card">
+                <h3>🎯 Concordância IA-Médico</h3>
+                <div class="gauge-container">
+                    <div class="gauge">
+                        <div class="gauge-bg"></div>
+                        <div class="gauge-cover"></div>
+                        <div class="gauge-needle" style="transform: rotate(70deg);"></div>
+                        <div class="gauge-center"></div>
+                    </div>
+                    <div class="gauge-value">
+                        <div class="big">94.2%</div>
+                        <div class="label">dos laudos aceitos sem alteração</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>📋 Atividade Recente</h3>
+                <div class="activity-list">
+                    <div class="activity-item">
+                        <div class="activity-icon analysis">📊</div>
+                        <div class="activity-content">
+                            <div class="title">Nova análise gerada</div>
+                            <div class="desc">Paciente: João S. - Padrão obstrutivo moderado</div>
+                        </div>
+                        <div class="activity-time">2 min atrás</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon review">✅</div>
+                        <div class="activity-content">
+                            <div class="title">Laudo aprovado</div>
+                            <div class="desc">Dr. Silva aprovou sem alterações</div>
+                        </div>
+                        <div class="activity-time">15 min atrás</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon review">✏️</div>
+                        <div class="activity-content">
+                            <div class="title">Laudo revisado com alterações</div>
+                            <div class="desc">Dra. Santos modificou conclusão</div>
+                        </div>
+                        <div class="activity-time">1 hora atrás</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon alert">⚠️</div>
+                        <div class="activity-content">
+                            <div class="title">Exame com qualidade baixa</div>
+                            <div class="desc">Grau D - recomendada repetição</div>
+                        </div>
+                        <div class="activity-time">2 horas atrás</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>📅 Análises por Dia (última semana)</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Análises</th>
+                            <th>Revisados</th>
+                            <th>Taxa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>18/01/2026</td>
+                            <td>45</td>
+                            <td>42</td>
+                            <td>93%</td>
+                        </tr>
+                        <tr>
+                            <td>17/01/2026</td>
+                            <td>52</td>
+                            <td>50</td>
+                            <td>96%</td>
+                        </tr>
+                        <tr>
+                            <td>16/01/2026</td>
+                            <td>38</td>
+                            <td>36</td>
+                            <td>95%</td>
+                        </tr>
+                        <tr>
+                            <td>15/01/2026</td>
+                            <td>61</td>
+                            <td>58</td>
+                            <td>95%</td>
+                        </tr>
+                        <tr>
+                            <td>14/01/2026</td>
+                            <td>44</td>
+                            <td>41</td>
+                            <td>93%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="refresh-btn" onclick="refreshData()">
+                🔄 Atualizar Dados
+            </button>
+        </div>
+    </div>
+
+    <script>
+        async function refreshData() {
+            try {
+                const response = await fetch('/metrics/summary');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('totalAnalyses').textContent = data.total_analyses.toLocaleString();
+                    document.getElementById('reviewedReports').textContent = data.reviewed_reports.toLocaleString();
+                    if (data.agreement_rate_percent) {
+                        document.getElementById('agreementRate').textContent = data.agreement_rate_percent + '%';
+                    }
+                }
+            } catch (error) {
+                console.log('Using demo data');
+            }
+        }
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', refreshData);
+    </script>
+</body>
+</html>

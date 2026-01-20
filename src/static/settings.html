@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuracoes - AI Spirometry Reporter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group small {
+            display: block;
+            color: #888;
+            margin-top: 5px;
+            font-size: 0.85em;
+        }
+
+        .input-with-button {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-with-button input {
+            flex: 1;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-configured {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-not-configured {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #cce5ff;
+            color: #004085;
+            border: 1px solid #b8daff;
+        }
+
+        .section-divider {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 25px 0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .info-item .label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-item .value {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Configuracoes</h1>
+            <p>Gerencie as configuracoes do AI Spirometry Reporter</p>
+            <div class="nav-links">
+                <a href="/">Gerar Laudo</a>
+                <a href="/static/dashboard.html">Dashboard</a>
+                <a href="/static/review.html">Revisao</a>
+                <a href="/docs">API Docs</a>
+            </div>
+        </header>
+
+        <div id="alertArea"></div>
+
+        <!-- System Info -->
+        <div class="card">
+            <h2>Informacoes do Sistema</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="label">Versao</div>
+                    <div class="value" id="appVersion">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Equacoes de Referencia</div>
+                    <div class="value" id="gliVersion">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Diretrizes</div>
+                    <div class="value" id="guidelines">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Status da IA</div>
+                    <div class="value">
+                        <span id="aiStatus" class="status-badge status-not-configured">
+                            Nao configurada
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- API Key Configuration -->
+        <div class="card">
+            <h2>Configuracao da API OpenAI</h2>
+            <p style="color: #666; margin-bottom: 20px;">
+                A chave da API OpenAI e necessaria para gerar laudos com inteligencia artificial.
+                Voce pode obter uma chave em <a href="https://platform.openai.com/api-keys" target="_blank" style="color: #667eea;">platform.openai.com</a>.
+            </p>
+
+            <div class="form-group">
+                <label for="apiKey">Chave da API OpenAI</label>
+                <div class="input-with-button">
+                    <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+                    <button class="btn btn-secondary" onclick="toggleApiKeyVisibility()">
+                        <span id="toggleIcon">Mostrar</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="testApiKey()" id="testBtn">
+                        Testar
+                    </button>
+                </div>
+                <small>Sua chave e armazenada localmente no servidor e nunca e compartilhada.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="aiModel">Modelo de IA</label>
+                <select id="aiModel">
+                    <option value="gpt-4o-mini">GPT-4o Mini (Recomendado - rapido e economico)</option>
+                    <option value="gpt-4o">GPT-4o (Mais preciso, mais caro)</option>
+                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                    <option value="gpt-3.5-turbo">GPT-3.5 Turbo (Mais economico)</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-primary" onclick="saveApiSettings()">
+                    Salvar Configuracoes de IA
+                </button>
+                <button class="btn btn-danger" onclick="clearApiKey()" id="clearBtn" style="display: none;">
+                    Remover Chave
+                </button>
+            </div>
+        </div>
+
+        <!-- Institution Settings -->
+        <div class="card">
+            <h2>Dados da Instituicao</h2>
+            <p style="color: #666; margin-bottom: 20px;">
+                Estas informacoes aparecerao nos laudos gerados.
+            </p>
+
+            <div class="form-group">
+                <label for="institutionName">Nome da Instituicao/Clinica</label>
+                <input type="text" id="institutionName" placeholder="Ex: Clinica Pneumologica ABC">
+            </div>
+
+            <div class="form-group">
+                <label for="physicianName">Nome do Medico Responsavel</label>
+                <input type="text" id="physicianName" placeholder="Ex: Dr. Joao Silva">
+            </div>
+
+            <div class="form-group">
+                <label for="physicianCrm">CRM</label>
+                <input type="text" id="physicianCrm" placeholder="Ex: CRM-SP 123456">
+            </div>
+
+            <button class="btn btn-primary" onclick="saveInstitutionSettings()">
+                Salvar Dados da Instituicao
+            </button>
+        </div>
+
+        <footer>
+            <p>AI Spirometry Reporter | Configuracoes salvas localmente no servidor</p>
+        </footer>
+    </div>
+
+    <script>
+        const API_BASE = '';
+
+        // Load settings on page load
+        document.addEventListener('DOMContentLoaded', loadSettings);
+
+        async function loadSettings() {
+            try {
+                const response = await fetch(`${API_BASE}/settings`);
+                if (!response.ok) throw new Error('Failed to load settings');
+
+                const settings = await response.json();
+
+                // Update system info
+                document.getElementById('appVersion').textContent = settings.app_version;
+                document.getElementById('gliVersion').textContent = settings.gli_version;
+                document.getElementById('guidelines').textContent = settings.guidelines_version;
+
+                // Update AI status
+                const aiStatus = document.getElementById('aiStatus');
+                if (settings.openai_api_key_configured) {
+                    aiStatus.className = 'status-badge status-configured';
+                    aiStatus.textContent = 'Configurada';
+                    document.getElementById('clearBtn').style.display = 'inline-flex';
+                } else {
+                    aiStatus.className = 'status-badge status-not-configured';
+                    aiStatus.textContent = 'Nao configurada';
+                    document.getElementById('clearBtn').style.display = 'none';
+                }
+
+                // Update form fields
+                document.getElementById('aiModel').value = settings.openai_model;
+                document.getElementById('institutionName').value = settings.institution_name || '';
+                document.getElementById('physicianName').value = settings.physician_name || '';
+                document.getElementById('physicianCrm').value = settings.physician_crm || '';
+
+            } catch (error) {
+                showAlert('Erro ao carregar configuracoes: ' + error.message, 'error');
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const icon = document.getElementById('toggleIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.textContent = 'Ocultar';
+            } else {
+                input.type = 'password';
+                icon.textContent = 'Mostrar';
+            }
+        }
+
+        async function testApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                showAlert('Digite uma chave de API para testar', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('testBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="loading"></span>';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/settings/test-api-key`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: apiKey })
+                });
+
+                const result = await response.json();
+
+                if (result.valid) {
+                    showAlert('Chave de API valida! ' + result.message, 'success');
+                } else {
+                    showAlert('Chave invalida: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Erro ao testar chave: ' + error.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function saveApiSettings() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const model = document.getElementById('aiModel').value;
+
+            const updateData = { openai_model: model };
+            if (apiKey) {
+                updateData.openai_api_key = apiKey;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/settings`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updateData)
+                });
+
+                if (!response.ok) throw new Error('Failed to save settings');
+
+                showAlert('Configuracoes de IA salvas com sucesso!', 'success');
+                document.getElementById('apiKey').value = ''; // Clear the field for security
+                await loadSettings(); // Reload to update status
+            } catch (error) {
+                showAlert('Erro ao salvar: ' + error.message, 'error');
+            }
+        }
+
+        async function clearApiKey() {
+            if (!confirm('Tem certeza que deseja remover a chave de API?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/settings/api-key`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Failed to clear API key');
+
+                showAlert('Chave de API removida', 'info');
+                await loadSettings();
+            } catch (error) {
+                showAlert('Erro ao remover chave: ' + error.message, 'error');
+            }
+        }
+
+        async function saveInstitutionSettings() {
+            const data = {
+                institution_name: document.getElementById('institutionName').value.trim(),
+                physician_name: document.getElementById('physicianName').value.trim(),
+                physician_crm: document.getElementById('physicianCrm').value.trim()
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/settings`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Failed to save settings');
+
+                showAlert('Dados da instituicao salvos com sucesso!', 'success');
+            } catch (error) {
+                showAlert('Erro ao salvar: ' + error.message, 'error');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertArea = document.getElementById('alertArea');
+            alertArea.innerHTML = `<div class="alert alert-${type} show">${message}</div>`;
+
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                alertArea.innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
